@@ -71,4 +71,34 @@ public class DefaultKafkaHeaderMapperTrustPackagesTests {
 		assertTimeoutPreemptively(Duration.ofSeconds(1), () -> assertThat(mapper.trusted(type)).isFalse());
 	}
 
+	@Test
+	void classTypeIsNeverTrusted() {
+		DefaultKafkaHeaderMapper mapper = new DefaultKafkaHeaderMapper();
+		assertThat(mapper.trusted("java.lang.Class")).isFalse();
+		assertThat(mapper.trusted("[Ljava.lang.Class;")).isFalse();
+		assertThat(mapper.trusted("[[Ljava.lang.Class;")).isFalse();
+		mapper.addTrustedPackages("*");
+		assertThat(mapper.trusted("java.lang.Class")).isFalse();
+		assertThat(mapper.trusted("[Ljava.lang.Class;")).isFalse();
+	}
+
+	@Test
+	void classTypeInAnyArrayNotationIsNeverTrusted() {
+		DefaultKafkaHeaderMapper mapper = new DefaultKafkaHeaderMapper();
+		assertThat(mapper.trusted("java.lang.Class[]")).isFalse();
+		assertThat(mapper.trusted("java.lang.Class[][]")).isFalse();
+		assertThat(mapper.trusted("[Ljava.lang.Class;[]")).isFalse();
+		assertThat(mapper.trusted("java.lang.String")).isTrue();
+		assertThat(mapper.trusted("[Ljava.lang.String;")).isTrue();
+		assertThat(mapper.trusted("java.lang.String[]")).isTrue();
+		mapper.addTrustedPackages("*");
+		assertThat(mapper.trusted("[[Ljava.lang.Class;")).isFalse();
+		assertThat(mapper.trusted("java.lang.Class[]")).isFalse();
+		assertThat(mapper.trusted("java.lang.Class[][]")).isFalse();
+		assertThat(mapper.trusted("[java.lang.Class")).isFalse();
+		assertThat(mapper.trusted("[Ljava.lang.Class;[]")).isFalse();
+		assertThat(mapper.trusted("[L[Ljava.lang.Class;;")).isFalse();
+		assertThat(mapper.trusted("com.acme.OrderEvent")).isTrue();
+	}
+
 }
