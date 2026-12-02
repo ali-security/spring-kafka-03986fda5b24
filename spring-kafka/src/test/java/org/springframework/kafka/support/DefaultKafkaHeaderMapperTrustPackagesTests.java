@@ -16,9 +16,12 @@
 
 package org.springframework.kafka.support;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 /**
  * Tests for trusting packages in {@link DefaultKafkaHeaderMapper}.
@@ -51,6 +54,21 @@ public class DefaultKafkaHeaderMapperTrustPackagesTests {
 		assertThat(mapper.trusted("com.acme.events.OrderEvent")).isFalse();
 		mapper.addTrustedPackages("com.acme.events");
 		assertThat(mapper.trusted("com.acme.events.OrderEvent")).isTrue();
+	}
+
+	@Test
+	void deeplyNestedObjectTypeNotationIsRejectedQuickly() {
+		DefaultKafkaHeaderMapper mapper = new DefaultKafkaHeaderMapper();
+		String type = "L".repeat(200_000) + "java.lang.String" + ";".repeat(200_000);
+		assertTimeoutPreemptively(Duration.ofSeconds(1), () -> assertThat(mapper.trusted(type)).isFalse());
+	}
+
+	@Test
+	void deeplyNestedObjectTypeNotationOfUntrustedTypeIsRejectedQuickly() {
+		DefaultKafkaHeaderMapper mapper = new DefaultKafkaHeaderMapper();
+		mapper.addTrustedPackages("*");
+		String type = "L".repeat(200_000) + "java.net.InetAddress" + ";".repeat(200_000);
+		assertTimeoutPreemptively(Duration.ofSeconds(1), () -> assertThat(mapper.trusted(type)).isFalse());
 	}
 
 }
